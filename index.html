@@ -3,191 +3,194 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Codificador</title>
+<title>CipherCircle</title>
 
 <style>
-:root {
-  --bg: #020617;
-  --panel: #0f172a;
-  --accent: #38bdf8;
-  --text: #e5e7eb;
-  --muted: #94a3b8;
-  --border: #1e293b;
-  --shadow: 0 0 22px rgba(56,189,248,0.35);
+:root{
+  --bg:#020617;
+  --panel:#0f172a;
+  --text:#e5e7eb;
+  --muted:#94a3b8;
+  --accent:#38bdf8;
+  --border-dark:#1e293b;
+  --success:#22c55e;
+  --error:#ef4444;
 }
 
-* { box-sizing: border-box; }
+*{box-sizing:border-box}
 
-body {
-  margin: 0;
-  padding: 14px;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  background: radial-gradient(circle at top, #0b122f, var(--bg) 70%);
-  color: var(--text);
+body{
+  margin:0;
+  padding:14px;
+  font-family:system-ui,sans-serif;
+  background:radial-gradient(circle at top,#0b122f,var(--bg) 70%);
+  color:var(--text);
 }
 
-.container {
-  max-width: 520px;
-  margin: auto;
+.container{
+  position:relative;
+  max-width:520px;
+  margin:auto;
+  padding:16px;
+  background:var(--panel);
+  border-radius:14px;
 }
 
-h1 {
-  font-size: 18px;
-  text-align: center;
-  letter-spacing: 2px;
-  margin-bottom: 14px;
-  color: var(--accent);
+.container::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  padding:1.5px;
+  border-radius:14px;
+  background:linear-gradient(
+    90deg,
+    transparent,
+    var(--accent),
+    #fff,
+    var(--accent),
+    transparent
+  );
+  background-size:300% 300%;
+  animation:borderFlow 6s linear infinite;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;
+          mask-composite:exclude;
+  pointer-events:none;
 }
 
-input, textarea, button {
-  width: 100%;
-  background: var(--panel);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px;
-  font-size: 15px;
-  margin-top: 10px;
+.container.active::before{animation-duration:2s}
+.container.success::before{background:linear-gradient(90deg,transparent,var(--success),transparent)}
+.container.error::before{background:linear-gradient(90deg,transparent,var(--error),transparent)}
+
+@keyframes borderFlow{
+  from{background-position:0% 50%}
+  to{background-position:300% 50%}
 }
 
-input::placeholder,
-textarea::placeholder {
-  color: var(--muted);
+h1{
+  text-align:center;
+  font-size:18px;
+  letter-spacing:2px;
+  color:var(--accent);
 }
 
-textarea {
-  height: 130px;
-  resize: none;
+input,textarea,button{
+  width:100%;
+  margin-top:10px;
+  padding:12px;
+  border-radius:10px;
+  border:1px solid var(--border-dark);
+  background:#020617;
+  color:var(--text);
+  text-align:center;
+  font-size:15px;
 }
 
-button {
-  background: linear-gradient(135deg, #0ea5e9, #2563eb);
-  border: none;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  cursor: pointer;
-  box-shadow: var(--shadow);
+textarea{height:120px;resize:none}
+
+button{
+  border:none;
+  background:linear-gradient(135deg,#0ea5e9,#2563eb);
+  font-weight:600;
+  cursor:pointer;
 }
 
-button:active {
-  transform: scale(0.97);
+.secondary{
+  background:transparent;
+  border:1px solid var(--accent);
+  color:var(--accent);
 }
 
-.secondary {
-  background: transparent;
-  border: 1px solid var(--accent);
-  color: var(--accent);
-  box-shadow: none;
-}
-
-.footer {
-  text-align: center;
-  font-size: 11px;
-  color: var(--muted);
-  margin-top: 14px;
+.footer{
+  text-align:center;
+  font-size:11px;
+  color:var(--muted);
+  margin-top:12px;
 }
 </style>
 </head>
+
 <body>
 
-<div class="container">
-  <h1>SecretCircle</h1>
+<div class="container" id="container">
+  <h1>tradutor</h1>
 
   <input id="chave" placeholder="Chave secreta">
 
-  <textarea id="entrada" placeholder="Texto normal ou codificado"></textarea>
+  <textarea id="entrada" placeholder="Digite ou cole o texto"></textarea>
 
-  <button onclick="codificar()">Codificar</button>
-  <button onclick="decodificar()">Decodificar</button>
-  <button onclick="copiar()">Copiar resultado</button>
+  <button onclick="enviar()">Enviar</button>
   <button onclick="colar()">Colar</button>
-  <button class="secondary" onclick="apagarTexto()">Apagar texto</button>
+  <button onclick="copiar()">Copiar resultado</button>
+  <button class="secondary" onclick="limpar()">Apagar texto</button>
 
   <textarea id="saida" placeholder="Resultado"></textarea>
 
-  <div class="footer">offline · seguro · privado</div>
-  <div class="footer">Victor</div>
+  <div class="footer">criptografia · privado · seguro</div>
 </div>
 
 <script>
-const alfabeto = "abcdefghijklmnopqrstuvwxyz ";
-const simbolos = "@#$&+_-()=!?:;";
+const alfabeto="abcdefghijklmnopqrstuvwxyz ";
+const simbolos="@#$&+_-()=!?:;";
+const container=document.getElementById("container");
 
-function gerarMapas(chave) {
-  let seed = 0;
-  for (let c of chave) seed += c.charCodeAt(0);
+function efeito(tipo){
+  container.classList.add(tipo);
+  setTimeout(()=>container.classList.remove(tipo),800);
+}
 
-  let origem = alfabeto;
-  let destino = alfabeto.split("").reverse().join("").replace(" ", "|");
-
-  let rotacao = seed % destino.length;
-  destino = destino.slice(rotacao) + destino.slice(0, rotacao);
-
-  const vogais = "aeiou";
-  for (let i = 0; i < vogais.length; i++) {
-    destino = destino.replace(vogais[i], simbolos[i]);
+function gerarMapas(chave){
+  let seed=[...chave].reduce((s,c)=>s+c.charCodeAt(0),0);
+  let destino=alfabeto.split("").reverse().join("").replace(" ","|");
+  destino=destino.slice(seed%destino.length)+destino.slice(0,seed%destino.length);
+  "aeiou".split("").forEach((v,i)=>destino=destino.replace(v,simbolos[i]));
+  let mapa={},inv={};
+  for(let i=0;i<alfabeto.length;i++){
+    mapa[alfabeto[i]]=destino[i];
+    inv[destino[i]]=alfabeto[i];
   }
-
-  let mapa = {};
-  let inverso = {};
-
-  for (let i = 0; i < origem.length; i++) {
-    mapa[origem[i]] = destino[i];
-    inverso[destino[i]] = origem[i];
-  }
-
-  return { mapa, inverso };
+  return{mapa,inv};
 }
 
-function codificar() {
-  if (!chave.value) return alert("Informe a chave secreta");
-
-  const { mapa } = gerarMapas(chave.value.toLowerCase());
-  const texto = entrada.value.toLowerCase();
-  let r = "";
-
-  for (let c of texto) r += mapa[c] ?? c;
-  saida.value = r;
+function enviar(){
+  if(!chave.value){efeito("error");return}
+  const{mapa}=gerarMapas(chave.value.toLowerCase());
+  saida.value=[...entrada.value.toLowerCase()].map(c=>mapa[c]??c).join("");
+  efeito("active");
 }
 
-function decodificar() {
-  if (!chave.value) return alert("Informe a chave secreta");
-
-  const { inverso } = gerarMapas(chave.value.toLowerCase());
-  const texto = entrada.value;
-  let r = "";
-
-  for (let c of texto) r += inverso[c] ?? c;
-  saida.value = r;
+function pareceCodificado(t){
+  return /[@#$&+_\-()=!?:;|]/.test(t);
 }
 
-async function copiar() {
-  try {
+async function colar(){
+  if(!chave.value){efeito("error");return}
+  let texto=await navigator.clipboard.readText();
+  entrada.value=texto;
+  const{mapa,inv}=gerarMapas(chave.value.toLowerCase());
+  saida.value=pareceCodificado(texto)
+    ? [...texto].map(c=>inv[c]??c).join("")
+    : [...texto.toLowerCase()].map(c=>mapa[c]??c).join("");
+  efeito("active");
+}
+
+async function copiar(){
+  try{
     await navigator.clipboard.writeText(saida.value);
-  } catch {
-    saida.select();
-    document.execCommand("copy");
+    entrada.value="";
+    saida.value="";
+    efeito("success");
+  }catch{
+    efeito("error");
   }
 }
 
-async function colar() {
-  try {
-    const texto = await navigator.clipboard.readText();
-    entrada.value = texto;
-    if (texto === "") saida.value = "";
-  } catch {
-    entrada.focus();
-  }
+function limpar(){
+  entrada.value="";
+  saida.value="";
 }
-
-function apagarTexto() {
-  entrada.value = "";
-  saida.value = "";
-}
-
-entrada.addEventListener("input", () => {
-  if (entrada.value === "") saida.value = "";
-});
 </script>
 
 </body>
